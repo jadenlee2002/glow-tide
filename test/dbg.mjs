@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
+const srv = { kill() {} };
+await new Promise((r) => setTimeout(r, 3000));
+const browser = await chromium.launch({ channel: 'msedge', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+page.on('console', (m) => console.log('console', m.type(), m.text())); page.on('pageerror', (e) => console.log('err', e.message));
+page.on('response', (r) => r.status() >= 400 && console.log('404', r.url()));
+await page.goto('http://localhost:4317/?emu&planes'); await new Promise((r) => setTimeout(r, 4000));
+console.log(await page.evaluate(async () => ({ btn: document.getElementById('enter').textContent, xr: !!navigator.xr, dev: !!window.xrDevice, ar: await navigator.xr?.isSessionSupported('immersive-ar').catch((e) => 'E ' + e.message) })));
+await browser.close(); srv.kill(); process.exit(0);

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Glow Tide</title>
+<link rel="icon" href="data:," />
+<style>
+  html, body { margin: 0; height: 100%; background: #160d2b; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, #3b1d7a, #120822); z-index: 2; }
+  #overlay.hidden { display: none; }
+  .card { max-width: 520px; padding: 32px; text-align: center; }
+  h1 { font-size: 48px; margin: 0 0 8px; color: #7ff5ff; letter-spacing: -0.01em; }
+  p { line-height: 1.5; color: #e0d6ff; }
+  button, a.btn { display: inline-block; margin: 8px; padding: 16px 28px; font-size: 20px; font-weight: 700; border: 0; border-radius: 14px; cursor: pointer; text-decoration: none; }
+  #enter { background: #29e6d6; color: #10051f; }
+  #enter[disabled] { background: #555; color: #aaa; cursor: default; }
+  a.btn { background: #5b1fb0; color: #fff; }
+  ol { text-align: left; color: #e0d6ff; line-height: 1.6; }
+  #msg { color: #ffb3c7; min-height: 1.5em; }
+</style>
+</head>
+<body>
+<div id="overlay"><div class="card">
+  <h1>Glow Tide</h1>
+  <p>Glowing goo has flooded your floor. Your real vacuum pushes it back.</p>
+  <ol>
+    <li>Strap the right controller high on the vacuum handle.</li>
+    <li>Press Start, then follow Kelp the axolotl.</li>
+    <li>Left X ends the run, left Y starts over, left grip recalibrates.</li>
+  </ol>
+  <button id="enter" disabled>Checking headset…</button>
+  <a class="btn" href="?sim">Preview on this screen</a>
+  <p id="msg"></p>
+</div></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

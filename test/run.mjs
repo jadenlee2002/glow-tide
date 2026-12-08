@@ -1,0 +1,46 @@
+import { chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
+const srv = { kill() {} };
+await new Promise((r) => setTimeout(r, 3000));
+const base = 'http://localhost:4317/';
+const browser = await chromium.launch({ channel: 'msedge', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const out = {};
+try {
+  // 1. Desktop preview, autopilot
+  await page.goto(base + '?sim&auto');
+  await page.waitForFunction(() => window.glow?.result, null, { timeout: 60000 });
+  out.sim = await page.evaluate(() => ({ ...window.glow.result, area: window.glow.cov.areaM2.toFixed(2) }));
+  await sleep(500); await page.screenshot({ path: 'shots/sim-done.png' });
+
+  // 2. Emulated Quest 2 with a room setup floor + couch
+  await page.goto(base + '?emu&planes');
+  await page.waitForFunction(() => !document.getElementById('enter').disabled, null, { timeout: 20000 });
+  await page.evaluate(() => { const d = window.xrDevice; d.position.set(0, 1.6, 0.5); d.controllers.right.position.set(0.2, 0.9, 0); d.controllers.left.position.set(-0.2, 0.05, -0.25); });
+  await page.click('#enter');
+  await page.waitForFunction(() => window.glow.state() === 'calib', null, { timeout: 15000 });
+  out.floorArea = await page.evaluate(() => window.glow.cov.areaM2.toFixed(2));
+  await sleep(300);
+  await page.evaluate(() => window.xrDevice.controllers.left.updateButtonValue('trigger', 1)); await sleep(300);
+  await page.evaluate(() => window.xrDevice.controllers.left.updateButtonValue('trigger', 0)); await sleep(300);
+  out.afterCalib = await page.evaluate(() => ({ state: window.glow.state(), offset: window.glow.offset && window.glow.offset.toArray().map((v) => +v.toFixed(3)) }));
+  // Sweep the "vacuum" (right controller) in rows; head = right + offset, so it lands on the floor.
+  for (let z = -1.75; z <= 0.8; z += 0.22) {
+    for (let x = -1.8; x <= 1.8; x += 0.12) { await page.evaluate(([x, z]) => window.xrDevice.controllers.right.position.set(x + 0.4, 0.9, z + 0.25), [x, z]); await sleep(18); }
+  }
+  out.midPct = await page.evaluate(() => (window.glow.cov.pct * 100).toFixed(1));
+  // Lift the vacuum: no painting
+  const before = await page.evaluate(() => window.glow.cov.clean);
+  await page.evaluate(() => window.xrDevice.controllers.right.position.set(0, 1.5, 0.9)); await sleep(200);
+  await page.evaluate(() => window.xrDevice.controllers.right.position.set(0.5, 1.5, 1.0)); await sleep(200);
+  out.liftedPainted = (await page.evaluate(() => window.glow.cov.clean)) - before;
+  await page.evaluate(() => window.xrDevice.controllers.left.updateButtonValue('x-button', 1)); await sleep(300);
+  await page.evaluate(() => window.xrDevice.controllers.left.updateButtonValue('x-button', 0)); await sleep(500);
+  out.emu = await page.evaluate(() => ({ state: window.glow.state(), ...window.glow.result }));
+  await page.screenshot({ path: 'shots/emu-done.png' });
+} catch (e) { out.error = e.message; }
+out.errors = errs;
+console.log(JSON.stringify(out, null, 1));
+await browser.close(); srv.kill(); process.exit(0);
