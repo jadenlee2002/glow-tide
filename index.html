@@ -56,6 +56,20 @@
   .linkbtn { margin: 2px 0 0; padding: 4px 8px; font-size: 13px; font-weight: 500; background: none; color: #9d8bd0; text-decoration: underline; }
   @media (max-width: 480px) { #rooms { grid-template-columns: repeat(2, 1fr); } }
   #msg { color: #ffb3c7; min-height: 1.5em; }
+  #simhud { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(640px, calc(100% - 24px)); box-sizing: border-box; padding: 14px 16px 12px; background: rgba(20,10,40,.88); border: 2px solid #7ff5ff; border-radius: 18px; z-index: 1; user-select: none; }
+  #simhud[hidden] { display: none; }
+  #simhud .say { margin: 0 0 10px; font-size: 17px; font-weight: 600; line-height: 1.4; color: #fff; }
+  #simhud .bar { height: 10px; border-radius: 5px; background: #3a2466; overflow: hidden; margin-bottom: 10px; }
+  #simhud .bar i { display: block; height: 100%; width: 0; background: #29e6d6; transition: width .2s; }
+  #simhud .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #simhud .tip { flex: 1 1 160px; font-size: 14px; color: #b9a8e8; }
+  #simhud button, #simhud a.btn { margin: 0; padding: 10px 16px; font-size: 15px; border-radius: 12px; }
+  #simhud .ok { background: #29e6d6; color: #10051f; }
+  #simhud .alt { background: #5b1fb0; color: #fff; }
+  #simhud [hidden] { display: none; }
+  #simhud .say .on { color: #ffd36b; } #simhud .say .off { color: #4a3577; }
+  @media (max-width: 480px) { #simhud .tip { flex-basis: 100%; } #simhud .row > :not(.tip) { flex: 1; text-align: center; } }
+  canvas { touch-action: none; }
 </style>
 </head>
 <body>
@@ -75,6 +89,16 @@
   <a class="btn" href="?sim">Preview on this screen</a>
   <p id="msg"></p>
 </div></div>
+<div id="simhud" hidden>
+  <p class="say"></p>
+  <div class="bar"><i></i></div>
+  <div class="row">
+    <span class="tip">Preview: drag across the floor to vacuum the glow.</span>
+    <button type="button" class="ok" data-sim="end">Finish</button>
+    <button type="button" class="alt" data-sim="restart">Restart</button>
+    <a class="btn alt" href="./">Back</a>
+  </div>
+</div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

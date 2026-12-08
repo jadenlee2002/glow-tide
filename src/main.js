@@ -224,9 +224,25 @@ let simDown = false, simPath = null, simIdx = 0;
 const simHead = new THREE.Vector3(0, 0, 0);
 function initSim() {
   document.getElementById('overlay').classList.add('hidden');
+  // Readable caption and buttons: Kelp's bubble is tiny on a flat screen and phones have no X/Y keys.
+  const hud = document.getElementById('simhud'), say = hud.querySelector('.say'), bar = hud.querySelector('.bar i');
+  hud.hidden = false;
+  hud.addEventListener('pointerdown', (e) => e.stopPropagation());
+  hud.querySelector('[data-sim="end"]').onclick = () => { if (state === 'play') endRun(); };
+  hud.querySelector('[data-sim="restart"]').onclick = () => startRun();
+  const simText = (t) => t.replace('Press X when you are done.', 'Press Finish when you are done.')
+    .replace('or press Y to start over', 'or press Restart').replace('Press Y to play again', 'Press Restart to play again');
+  const kSay = kelp.say.bind(kelp), kMeter = kelp.setMeter.bind(kelp);
+  kelp.say = (t, sp) => { t = simText(t); say.replaceChildren(...t.split(/([★☆])/).filter(Boolean).map((c) => {
+    if (c !== '★' && c !== '☆') return c;
+    const s = document.createElement('span'); s.className = c === '★' ? 'on' : 'off'; s.textContent = '★'; return s;
+  })); kSay(t, sp); };
+  kelp.setMeter = (p) => { bar.style.width = `${Math.floor((p || 0) * 100)}%`; kMeter(p); };
   scene.background = new THREE.Color(0x2b2b2b); // stands in for grayscale passthrough
   const grid = new THREE.GridHelper(8, 16, 0x555555, 0x3a3a3a); grid.position.y = -0.002; scene.add(grid);
-  camera.position.set(0, 3.4, 3.9); camera.lookAt(0, 0, 0.3);
+  // Pull the camera back on tall screens (phones) so the whole floor fits.
+  const frame = () => { const k = THREE.MathUtils.clamp(0.8 / camera.aspect, 1, 1.7); camera.position.set(0, 3.4 * k, 3.9 * k); camera.lookAt(0, 0, 0.3); };
+  frame(); addEventListener('resize', frame);
   buildFloor([[-2, -1.5], [2, -1.5], [2, 0.5], [0.6, 0.5], [0.6, 1.5], [-2, 1.5]], 0);
   kelp.group.position.set(1.45, 1.15, 1.6);
   offset = new THREE.Vector3(); h0 = 0;
@@ -236,14 +252,16 @@ function initSim() {
   addEventListener('pointermove', move);
   addEventListener('pointerdown', (e) => { sfx.start(); move(e); simDown = true; });
   addEventListener('pointerup', () => { simDown = false; });
-  addEventListener('keydown', (e) => { if (e.key === 'x') endRun(); if (e.key === 'y') startRun(); });
+  addEventListener('keydown', (e) => { if (e.key === 'x' && state === 'play') endRun(); if (e.key === 'y') startRun(); });
   if (AUTO) { // lawnmower path that skips one patch, to show missed spots
     simPath = [];
     for (let z = -1.4, dir = 1; z <= 1.45; z += 0.22, dir = -dir)
       for (let k = 0; k <= 50; k++) { const x = dir > 0 ? -1.95 + k * 0.078 : 1.95 - k * 0.078; simPath.push([x, z]); }
   }
 }
+const simFinish = document.querySelector('[data-sim="end"]');
 function simStep(now) {
+  simFinish.hidden = state !== 'play';
   if (simPath) {
     for (let s = 0; s < 8 && simIdx < simPath.length; s++, simIdx++) {
       const [x, z] = simPath[simIdx]; const skip = x > -1.3 && x < -0.7 && z > 0.5 && z < 1.2;
