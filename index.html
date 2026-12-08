@@ -18,6 +18,14 @@
   #enter[disabled] { background: #555; color: #aaa; cursor: default; }
   a.btn { background: #5b1fb0; color: #fff; }
   ol { text-align: left; color: #e0d6ff; line-height: 1.6; }
+  #rooms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0 8px; }
+  .room { margin: 0; padding: 12px 6px; font-size: 14px; font-weight: 600; background: #2a1652; color: #e0d6ff; border: 2px solid transparent; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .room[aria-checked="true"] { border-color: #29e6d6; background: #3b1d7a; color: #fff; }
+  .room .ic { font-size: 26px; }
+  .room .st { color: #ffd36b; letter-spacing: 2px; }
+  .room .bt { font-size: 12px; font-weight: 500; color: #b9a8e8; font-variant-numeric: tabular-nums; }
+  .label { margin: 16px 0 0; font-weight: 700; color: #fff; }
+  @media (max-width: 480px) { #rooms { grid-template-columns: repeat(2, 1fr); } }
   #msg { color: #ffb3c7; min-height: 1.5em; }
 </style>
 </head>
@@ -30,6 +38,8 @@
     <li>Press Start, then follow Kelp the axolotl.</li>
     <li>Left X ends the run, left Y starts over, left grip recalibrates.</li>
   </ol>
+  <p class="label">Which room today?</p>
+  <div id="rooms" role="radiogroup" aria-label="Room to clean"></div>
   <button id="enter" disabled>Checking headset…</button>
   <a class="btn" href="?sim">Preview on this screen</a>
   <p id="msg"></p>

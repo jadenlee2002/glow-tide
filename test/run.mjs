@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
-const srv = { kill() {} };
+const srv = spawn('npx', ['vite', '--port', '4317', '--strictPort'], { shell: true, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 3000));
 const base = 'http://localhost:4317/';
 const browser = await chromium.launch({ channel: 'msedge', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -14,6 +14,17 @@ try {
   await page.waitForFunction(() => window.glow?.result, null, { timeout: 60000 });
   out.sim = await page.evaluate(() => ({ ...window.glow.result, area: window.glow.cov.areaM2.toFixed(2) }));
   await sleep(500); await page.screenshot({ path: 'shots/sim-done.png' });
+  // 1b. Room missions: the run saved a best for the default room, and the picker shows it.
+  out.saved = await page.evaluate(() => JSON.parse(localStorage.getItem('glowtide.v1')));
+  await page.goto(base); await page.click('[data-room="kitchen"]');
+  out.picker = await page.evaluate(() => [...document.querySelectorAll('.room')].map((b) => b.dataset.room + ':' + b.getAttribute('aria-checked') + ':' + b.querySelector('.st').textContent));
+  await page.screenshot({ path: 'shots/start-rooms.png' });
+  await page.goto(base + '?sim&auto');
+  await page.waitForFunction(() => window.glow?.result, null, { timeout: 60000 });
+  out.sim2 = await page.evaluate(() => window.glow.result);
+  await page.goto(base + '?sim&auto');
+  await page.waitForFunction(() => window.glow?.result, null, { timeout: 60000 });
+  out.sim3 = await page.evaluate(() => window.glow.result);
 
   // 2. Emulated Quest 2 with a room setup floor + couch
   await page.goto(base + '?emu&planes');

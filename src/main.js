@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Coverage, polyArea, floorVertex, floorFragment } from './coverage.js';
 import { Kelp } from './kelp.js';
 import { Sfx } from './audio.js';
+import { currentRoom, record, renderPicker } from './missions.js';
 
 const q = new URLSearchParams(location.search);
 const SIM = q.has('sim');
@@ -172,9 +173,12 @@ function endRun() {
   const blobs = cov.missed(); floorMat.uniforms.uEnd.value = 1;
   const pct = Math.floor(cov.pct * 100), stars = cov.pct >= GOAL ? 3 : cov.pct >= 0.8 ? 2 : cov.pct >= 0.5 ? 1 : 0;
   sfx.fanfare();
-  kelp.say(`${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${pct}% clean in ${fmt(startT ? endT - startT : 0)}. ` +
+  const room = currentRoom(), secs = Math.round((startT ? endT - startT : 0) / 1000);
+  const isBest = record(room.id, { stars, pct, secs });
+  renderPicker(document.getElementById('rooms'));
+  kelp.say(`${isBest ? `New ${room.name} best! ` : ''}${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${pct}% clean in ${fmt(startT ? endT - startT : 0)}. ` +
     (blobs.length ? `${blobs.length} glowing spot${blobs.length > 1 ? 's' : ''} left. Go get them, or press Y to start over.` : 'Not a speck left! Press Y to play again.'));
-  glow.result = { pct, stars, missed: blobs.length, time: fmt(startT ? endT - startT : 0) };
+  glow.result = { pct, stars, missed: blobs.length, time: fmt(startT ? endT - startT : 0), room: room.id, best: isBest };
 }
 
 function applyHead(p, now) {
@@ -252,13 +256,14 @@ function simStep(now) {
 
 // ---------- start ----------
 const enterBtn = document.getElementById('enter'), msg = document.getElementById('msg');
+renderPicker(document.getElementById('rooms'));
 async function enterXR() {
   sfx.start();
   try {
     const session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['plane-detection'] });
     await renderer.xr.setSession(session);
     document.getElementById('overlay').classList.add('hidden');
-    setState('find'); kelp.group.position.set(0, 0, 0); kelp.say(LINES.find);
+    setState('find'); kelp.group.position.set(0, 0, 0); kelp.say(`${currentRoom().name} mission! ${LINES.find}`);
     session.addEventListener('end', () => { document.getElementById('overlay').classList.remove('hidden'); setState('idle'); });
   } catch (err) { msg.textContent = 'Could not start: ' + err.message; }
 }
