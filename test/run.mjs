@@ -9,28 +9,53 @@ const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('con
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const out = {};
 try {
-  // 1. Desktop preview, autopilot
-  await page.goto(base + '?sim&auto');
-  await page.waitForFunction(() => window.glow?.result, null, { timeout: 60000 });
-  out.sim = await page.evaluate(() => ({ ...window.glow.result, area: window.glow.cov.areaM2.toFixed(2) }));
-  await sleep(500); await page.screenshot({ path: 'shots/sim-done.png' });
-  // 1b. Room missions: the run saved a best for the default room, and the picker shows it.
-  out.saved = await page.evaluate(() => JSON.parse(localStorage.getItem('glowtide.v1')));
-  await page.goto(base); await page.click('[data-room="kitchen"]');
-  out.picker = await page.evaluate(() => [...document.querySelectorAll('.room')].map((b) => b.dataset.room + ':' + b.getAttribute('aria-checked') + ':' + b.querySelector('.st').textContent));
+  const best = () => page.evaluate(() => JSON.parse(localStorage.getItem('glowtide.v1')));
+  const startCard = () => page.evaluate(() => ({ enter: document.getElementById('enter').textContent, disabled: document.getElementById('enter').disabled,
+    players: [...document.querySelectorAll('.player[data-player]')].map((b) => b.querySelector('.nm').textContent + ':' + b.getAttribute('aria-checked')),
+    rooms: [...document.querySelectorAll('.room')].map((b) => b.dataset.room + ':' + b.querySelector('.st').textContent), form: !!document.querySelector('.addform') }));
+  const run = async () => { await page.goto(base + '?sim&auto'); await page.waitForFunction(() => window.glow?.result, null, { timeout: 60000 }); return page.evaluate(() => window.glow.result); };
+
+  // 0. Old save (before players) moves to the first player added.
+  await page.goto(base + '?emu');
+  await page.evaluate(() => localStorage.setItem('glowtide.v1', JSON.stringify({ room: 'hall', best: { hall: { stars: 1, pct: 60, secs: 90, at: 1 } } })));
+  await page.reload(); await page.waitForFunction(() => document.getElementById('enter').textContent !== 'Checking headset…');
+  out.fresh = await startCard();
+  await page.screenshot({ path: 'shots/start-empty.png' });
+  await page.fill('.addform input', 'Jaden'); await page.click('.addform .ok');
+  out.afterAdd = await startCard();
+  out.migrated = await best();
+  // Add a second player through the Add chip, duplicate name rejected.
+  await page.click('[data-add]'); await page.click('.cr[data-cr="🐢"]');
+  await page.fill('.addform input', 'jaden'); await page.click('.addform .ok');
+  out.dupErr = await page.textContent('.addform .err');
+  await page.fill('.addform input', 'Mom'); await page.click('.addform .ok');
+  out.two = await startCard();
+  await page.screenshot({ path: 'shots/start-players.png' });
+
+  // 1. Desktop preview runs for Mom in the kitchen, then Jaden in the kitchen.
+  await page.click('[data-room="kitchen"]');
+  out.momRun = await run();
+  await page.goto(base + '?emu'); await page.waitForFunction(() => document.getElementById('enter').textContent !== 'Checking headset…');
+  out.momCard = await startCard();
+  await page.click('.player[data-player] >> text=Jaden');
+  out.jadenCard = await startCard();
+  out.jadenRun = await run();
+  out.jadenRun2 = await run();
+  await page.screenshot({ path: 'shots/sim-done.png' });
+  out.saved = await best();
+  await page.goto(base + '?emu'); await page.waitForFunction(() => document.getElementById('enter').textContent !== 'Checking headset…');
+  out.finalCard = await startCard();
   await page.screenshot({ path: 'shots/start-rooms.png' });
-  await page.goto(base + '?sim&auto');
-  await page.waitForFunction(() => window.glow?.result, null, { timeout: 60000 });
-  out.sim2 = await page.evaluate(() => window.glow.result);
-  await page.goto(base + '?sim&auto');
-  await page.waitForFunction(() => window.glow?.result, null, { timeout: 60000 });
-  out.sim3 = await page.evaluate(() => window.glow.result);
+  await page.setViewportSize({ width: 390, height: 760 }); await page.screenshot({ path: 'shots/start-phone.png', fullPage: false }); await page.setViewportSize({ width: 1280, height: 720 });
 
   // 2. Emulated Quest 2 with a room setup floor + couch
   await page.goto(base + '?emu&planes');
   await page.waitForFunction(() => !document.getElementById('enter').disabled, null, { timeout: 20000 });
   await page.evaluate(() => { const d = window.xrDevice; d.position.set(0, 1.6, 0.5); d.controllers.right.position.set(0.2, 0.9, 0); d.controllers.left.position.set(-0.2, 0.05, -0.25); });
+  out.emuStartBtn = await page.textContent('#enter');
   await page.click('#enter');
+  await page.waitForFunction(() => window.glow.state() !== 'idle', null, { timeout: 15000 });
+  out.emuHello = await page.evaluate(() => window.glow.kelp.text);
   await page.waitForFunction(() => window.glow.state() === 'calib', null, { timeout: 15000 });
   out.floorArea = await page.evaluate(() => window.glow.cov.areaM2.toFixed(2));
   await sleep(300);
@@ -50,6 +75,7 @@ try {
   await page.evaluate(() => window.xrDevice.controllers.left.updateButtonValue('x-button', 1)); await sleep(300);
   await page.evaluate(() => window.xrDevice.controllers.left.updateButtonValue('x-button', 0)); await sleep(500);
   out.emu = await page.evaluate(() => ({ state: window.glow.state(), ...window.glow.result }));
+  out.emuKelp = await page.evaluate(() => window.glow.kelp.text);
   await page.screenshot({ path: 'shots/emu-done.png' });
 } catch (e) { out.error = e.message; }
 out.errors = errs;

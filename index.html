@@ -8,10 +8,10 @@
 <style>
   html, body { margin: 0; height: 100%; background: #160d2b; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
   canvas { display: block; }
-  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, #3b1d7a, #120822); z-index: 2; }
+  #overlay { position: fixed; inset: 0; display: flex; align-items: safe center; justify-content: center; overflow-y: auto; background: radial-gradient(circle at 50% 30%, #3b1d7a, #120822); z-index: 2; }
   #overlay.hidden { display: none; }
-  .card { max-width: 520px; padding: 32px; text-align: center; }
-  h1 { font-size: 48px; margin: 0 0 8px; color: #7ff5ff; letter-spacing: -0.01em; }
+  .card { max-width: 560px; padding: 16px 32px; text-align: center; }
+  h1 { font-size: 48px; margin: 0 0 4px; color: #7ff5ff; letter-spacing: -0.01em; }
   p { line-height: 1.5; color: #e0d6ff; }
   button, a.btn { display: inline-block; margin: 8px; padding: 16px 28px; font-size: 20px; font-weight: 700; border: 0; border-radius: 14px; cursor: pointer; text-decoration: none; }
   #enter { background: #29e6d6; color: #10051f; }
@@ -24,7 +24,31 @@
   .room .ic { font-size: 26px; }
   .room .st { color: #ffd36b; letter-spacing: 2px; }
   .room .bt { font-size: 12px; font-weight: 500; color: #b9a8e8; font-variant-numeric: tabular-nums; }
-  .label { margin: 16px 0 0; font-weight: 700; color: #fff; }
+  .label { margin: 14px 0 0; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .label .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #29e6d6; color: #10051f; font-size: 14px; }
+  .room[disabled] { opacity: .45; cursor: default; }
+  .players { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 4px; }
+  .player { margin: 0; width: 84px; padding: 10px 4px 8px; font-size: 14px; font-weight: 600; background: #2a1652; color: #e0d6ff; border: 2px solid transparent; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .player[aria-checked="true"] { border-color: #29e6d6; background: #3b1d7a; color: #fff; }
+  .player .av { font-size: 30px; line-height: 1.1; }
+  .player .nm { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player .tot { font-size: 12px; color: #ffd36b; }
+  .player.add { background: transparent; border: 2px dashed #6a4fb0; color: #b9a8e8; }
+  .player.add .av { color: #29e6d6; font-weight: 700; }
+  .addform { margin: 10px auto 0; padding: 14px; max-width: 420px; background: #24123f; border-radius: 16px; }
+  .addform .hint { margin: 0 0 10px; font-size: 15px; }
+  .pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px; }
+  .cr { margin: 0; padding: 6px; width: 44px; height: 44px; font-size: 24px; line-height: 1; background: #2a1652; border: 2px solid transparent; border-radius: 12px; }
+  .cr[aria-checked="true"] { border-color: #29e6d6; background: #3b1d7a; }
+  .namerow { display: flex; gap: 8px; }
+  .namerow input { flex: 1; min-width: 0; padding: 12px 14px; font-size: 18px; border-radius: 12px; border: 2px solid #4a2f85; background: #160d2b; color: #fff; outline: none; }
+  .namerow input:focus { border-color: #29e6d6; }
+  .namerow button { margin: 0; padding: 12px 16px; font-size: 16px; }
+  .ok { background: #29e6d6; color: #10051f; }
+  .cancel { background: #3a2468; color: #e0d6ff; }
+  .addform .err:empty { display: none; }
+  .addform .err { margin: 6px 0 0; font-size: 14px; color: #ffb3c7; }
+  .linkbtn { margin: 2px 0 0; padding: 4px 8px; font-size: 13px; font-weight: 500; background: none; color: #9d8bd0; text-decoration: underline; }
   @media (max-width: 480px) { #rooms { grid-template-columns: repeat(2, 1fr); } }
   #msg { color: #ffb3c7; min-height: 1.5em; }
 </style>
@@ -35,10 +59,12 @@
   <p>Glowing goo has flooded your floor. Your real vacuum pushes it back.</p>
   <ol>
     <li>Strap the right controller high on the vacuum handle.</li>
-    <li>Press Start, then follow Kelp the axolotl.</li>
+    <li>Pick who's cleaning and the room, press Start, then follow Kelp the axolotl.</li>
     <li>Left X ends the run, left Y starts over, left grip recalibrates.</li>
   </ol>
-  <p class="label">Which room today?</p>
+  <p class="label"><span class="n">1</span>Who's cleaning?</p>
+  <div id="players"></div>
+  <p class="label"><span class="n">2</span>Which room?</p>
   <div id="rooms" role="radiogroup" aria-label="Room to clean"></div>
   <button id="enter" disabled>Checking headset…</button>
   <a class="btn" href="?sim">Preview on this screen</a>

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Coverage, polyArea, floorVertex, floorFragment } from './coverage.js';
 import { Kelp } from './kelp.js';
 import { Sfx } from './audio.js';
-import { currentRoom, record, renderPicker } from './missions.js';
+import { currentRoom, currentPlayer, record, renderPicker, renderPlayers } from './missions.js';
 
 const q = new URLSearchParams(location.search);
 const SIM = q.has('sim');
@@ -59,6 +59,7 @@ const hands = {};
 const tmp = new THREE.Vector3();
 const glow = (window.glow = { state: () => state, hands, get offset() { return offset; } });
 
+glow.kelp = kelp;
 function setState(s) { state = s; stateT = performance.now(); }
 
 function buildFloor(poly, y, holes = []) {
@@ -174,11 +175,11 @@ function endRun() {
   const pct = Math.floor(cov.pct * 100), stars = cov.pct >= GOAL ? 3 : cov.pct >= 0.8 ? 2 : cov.pct >= 0.5 ? 1 : 0;
   sfx.fanfare();
   const room = currentRoom(), secs = Math.round((startT ? endT - startT : 0) / 1000);
-  const isBest = record(room.id, { stars, pct, secs });
-  renderPicker(document.getElementById('rooms'));
-  kelp.say(`${isBest ? `New ${room.name} best! ` : ''}${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${pct}% clean in ${fmt(startT ? endT - startT : 0)}. ` +
+  const who = currentPlayer(), isBest = record(room.id, { stars, pct, secs });
+  refreshStart();
+  kelp.say(`${!who ? '' : isBest ? `New ${room.name} best for ${who.name}! ` : `${who.name}'s ${room.name} run: `}${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${pct}% clean in ${fmt(startT ? endT - startT : 0)}. ` +
     (blobs.length ? `${blobs.length} glowing spot${blobs.length > 1 ? 's' : ''} left. Go get them, or press Y to start over.` : 'Not a speck left! Press Y to play again.'));
-  glow.result = { pct, stars, missed: blobs.length, time: fmt(startT ? endT - startT : 0), room: room.id, best: isBest };
+  glow.result = { pct, stars, missed: blobs.length, time: fmt(startT ? endT - startT : 0), room: room.id, player: who?.id || null, best: isBest };
 }
 
 function applyHead(p, now) {
@@ -256,22 +257,30 @@ function simStep(now) {
 
 // ---------- start ----------
 const enterBtn = document.getElementById('enter'), msg = document.getElementById('msg');
-renderPicker(document.getElementById('rooms'));
+let xrOk = false;
+function refreshStart() {
+  renderPlayers(document.getElementById('players'), refreshStart);
+  renderPicker(document.getElementById('rooms'));
+  if (!xrOk) return;
+  const who = currentPlayer();
+  enterBtn.disabled = !who; enterBtn.textContent = who ? `Start as ${who.name}` : 'Add a player to start';
+}
+refreshStart();
 async function enterXR() {
   sfx.start();
   try {
     const session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['plane-detection'] });
     await renderer.xr.setSession(session);
     document.getElementById('overlay').classList.add('hidden');
-    setState('find'); kelp.group.position.set(0, 0, 0); kelp.say(`${currentRoom().name} mission! ${LINES.find}`);
+    setState('find'); kelp.group.position.set(0, 0, 0); kelp.say(`${currentPlayer() ? currentPlayer().name + "'s " : ''}${currentRoom().name} mission! ${LINES.find}`);
     session.addEventListener('end', () => { document.getElementById('overlay').classList.remove('hidden'); setState('idle'); });
   } catch (err) { msg.textContent = 'Could not start: ' + err.message; }
 }
 if (SIM) initSim();
 else if (navigator.xr) {
   navigator.xr.isSessionSupported('immersive-ar').then((ok) => {
-    enterBtn.disabled = !ok; enterBtn.textContent = ok ? 'Start' : 'Open this page on the Quest';
-    if (ok) enterBtn.onclick = enterXR;
+    xrOk = ok; enterBtn.textContent = 'Open this page on the Quest';
+    if (ok) { enterBtn.onclick = enterXR; refreshStart(); }
   });
 } else enterBtn.textContent = 'Open this page on the Quest';
 
