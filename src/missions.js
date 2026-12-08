@@ -7,6 +7,8 @@ export const ROOMS = [
 ];
 export const CREATURES = ['🐙', '🐢', '🦀', '🐠', '🐬', '🦑', '🐳', '🦭'];
 export const MAX_PLAYERS = 6;
+// Tap-to-add names, so nobody needs the headset keyboard. "Other name…" still allows typing.
+export const PRESET_NAMES = ['Jaden', 'Mom', 'Dad', 'Grandma', 'Grandpa', 'Sister', 'Brother', 'Guest'];
 
 const KEY = 'glowtide.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -81,27 +83,43 @@ export function renderPlayers(el, onChange) {
     const add = document.createElement('button');
     add.type = 'button'; add.className = 'player add'; add.dataset.add = '1';
     add.innerHTML = '<span class="av" aria-hidden="true">＋</span><span class="nm">Add</span><span class="tot">&nbsp;</span>';
-    add.onclick = () => { el.dataset.adding = '1'; renderPlayers(el, onChange); el.querySelector('input')?.focus(); };
+    add.onclick = () => { el.dataset.adding = '1'; delete el.dataset.typing; renderPlayers(el, onChange); };
     row.appendChild(add);
   }
   if (ps.length) el.appendChild(row);
 
   if (formOpen) {
     let icon = nextCreature();
+    const typing = el.dataset.typing === '1';
+    const taken = new Set(ps.map((p) => p.name.toLowerCase()));
+    const names = PRESET_NAMES.filter((n) => !taken.has(n.toLowerCase()));
+    const close = () => { delete el.dataset.adding; delete el.dataset.typing; renderPlayers(el, onChange); };
     const f = document.createElement('form'); f.className = 'addform';
     f.innerHTML = `${ps.length ? '' : '<p class="hint">Add everyone who cleans. Each player gets their own stars.</p>'}
+      <p class="step">Pick a sea buddy</p>
       <div class="pick" role="radiogroup" aria-label="Pick a sea buddy">${CREATURES.map((c) => `<button type="button" class="cr" role="radio" aria-checked="${c === icon}" data-cr="${c}">${c}</button>`).join('')}</div>
-      <div class="namerow"><input name="nm" maxlength="14" placeholder="Name" autocomplete="off" aria-label="Player name" />
-      <button type="submit" class="ok">Add player</button>${ps.length ? '<button type="button" class="cancel">Cancel</button>' : ''}</div>
-      <p class="err" aria-live="polite"></p>`;
-    f.querySelectorAll('.cr').forEach((c) => { c.onclick = () => { icon = c.dataset.cr; f.querySelectorAll('.cr').forEach((o) => o.setAttribute('aria-checked', String(o === c))); }; });
-    f.querySelector('.cancel')?.addEventListener('click', () => { delete el.dataset.adding; renderPlayers(el, onChange); });
-    f.onsubmit = (e) => {
-      e.preventDefault();
-      const r = addPlayer(f.nm.value, icon);
+      <p class="step">${typing ? 'Type a name' : 'Tap a name to add them'}</p>
+      ${typing
+        ? `<div class="namerow"><input name="nm" maxlength="14" placeholder="Name" autocomplete="off" aria-label="Player name" />
+           <button type="submit" class="ok">Add</button></div>`
+        : `<div class="names">${names.map((n) => `<button type="button" class="nmchip" data-name="${esc(n)}"><span aria-hidden="true">${icon}</span>${esc(n)}</button>`).join('')}</div>`}
+      <p class="err" aria-live="polite"></p>
+      <div class="formfoot">${typing ? '<button type="button" class="linkbtn" data-presets>Back to names</button>' : '<button type="button" class="linkbtn" data-type>Other name…</button>'}${ps.length ? '<button type="button" class="linkbtn cancel">Cancel</button>' : ''}</div>`;
+    const tryAdd = (name) => {
+      const r = addPlayer(name, icon);
       if (r.error) { f.querySelector('.err').textContent = r.error; return; }
-      delete el.dataset.adding; renderPlayers(el, onChange); onChange?.();
+      close(); onChange?.();
     };
+    f.querySelectorAll('.cr').forEach((c) => { c.onclick = () => {
+      icon = c.dataset.cr;
+      f.querySelectorAll('.cr').forEach((o) => o.setAttribute('aria-checked', String(o === c)));
+      f.querySelectorAll('.nmchip > span').forEach((s) => { s.textContent = icon; });
+    }; });
+    f.querySelectorAll('.nmchip').forEach((b) => { b.onclick = () => tryAdd(b.dataset.name); });
+    f.querySelector('[data-type]')?.addEventListener('click', () => { el.dataset.typing = '1'; renderPlayers(el, onChange); el.querySelector('input')?.focus(); });
+    f.querySelector('[data-presets]')?.addEventListener('click', () => { delete el.dataset.typing; renderPlayers(el, onChange); });
+    f.querySelector('.cancel')?.addEventListener('click', close);
+    f.onsubmit = (e) => { e.preventDefault(); if (typing) tryAdd(f.nm.value); };
     el.appendChild(f);
   } else if (cur) {
     const rm = document.createElement('button');

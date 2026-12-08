@@ -35,17 +35,22 @@
   .player .tot { font-size: 12px; color: #ffd36b; }
   .player.add { background: transparent; border: 2px dashed #6a4fb0; color: #b9a8e8; }
   .player.add .av { color: #29e6d6; font-weight: 700; }
-  .addform { margin: 10px auto 0; padding: 14px; max-width: 420px; background: #24123f; border-radius: 16px; }
+  .addform { margin: 10px auto 0; padding: 14px; max-width: 460px; background: #24123f; border-radius: 16px; }
   .addform .hint { margin: 0 0 10px; font-size: 15px; }
   .pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px; }
-  .cr { margin: 0; padding: 6px; width: 44px; height: 44px; font-size: 24px; line-height: 1; background: #2a1652; border: 2px solid transparent; border-radius: 12px; }
+  .cr { margin: 0; padding: 6px; width: 48px; height: 48px; font-size: 24px; line-height: 1; background: #2a1652; border: 2px solid transparent; border-radius: 12px; }
   .cr[aria-checked="true"] { border-color: #29e6d6; background: #3b1d7a; }
   .namerow { display: flex; gap: 8px; }
   .namerow input { flex: 1; min-width: 0; padding: 12px 14px; font-size: 18px; border-radius: 12px; border: 2px solid #4a2f85; background: #160d2b; color: #fff; outline: none; }
   .namerow input:focus { border-color: #29e6d6; }
   .namerow button { margin: 0; padding: 12px 16px; font-size: 16px; }
   .ok { background: #29e6d6; color: #10051f; }
-  .cancel { background: #3a2468; color: #e0d6ff; }
+  .addform .step { margin: 4px 0 8px; font-size: 13px; font-weight: 700; color: #b9a8e8; text-transform: uppercase; letter-spacing: .06em; }
+  .names { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .nmchip { margin: 0; padding: 10px 14px; font-size: 16px; font-weight: 600; background: #2a1652; color: #fff; border: 2px solid #4a2f85; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; }
+  .nmchip:hover, .nmchip:focus-visible { border-color: #29e6d6; background: #3b1d7a; outline: none; }
+  .nmchip span { font-size: 20px; line-height: 1; }
+  .formfoot { display: flex; justify-content: center; gap: 12px; margin-top: 8px; }
   .addform .err:empty { display: none; }
   .addform .err { margin: 6px 0 0; font-size: 14px; color: #ffb3c7; }
   .linkbtn { margin: 2px 0 0; padding: 4px 8px; font-size: 13px; font-weight: 500; background: none; color: #9d8bd0; text-decoration: underline; }

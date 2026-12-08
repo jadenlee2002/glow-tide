@@ -21,14 +21,20 @@ try {
   await page.reload(); await page.waitForFunction(() => document.getElementById('enter').textContent !== 'Checking headset…');
   out.fresh = await startCard();
   await page.screenshot({ path: 'shots/start-empty.png' });
-  await page.fill('.addform input', 'Jaden'); await page.click('.addform .ok');
+  out.freshForm = await page.evaluate(() => ({ input: !!document.querySelector('.addform input'), names: [...document.querySelectorAll('.nmchip')].map((b) => b.textContent) }));
+  await page.click('.nmchip[data-name="Jaden"]');
   out.afterAdd = await startCard();
   out.migrated = await best();
   // Add a second player through the Add chip, duplicate name rejected.
-  await page.click('[data-add]'); await page.click('.cr[data-cr="🐢"]');
-  await page.fill('.addform input', 'jaden'); await page.click('.addform .ok');
+  await page.click('[data-add]');
+  out.secondNames = await page.evaluate(() => [...document.querySelectorAll('.nmchip')].map((b) => b.dataset.name));
+  await page.click('[data-type]'); await page.fill('.addform input', 'jaden'); await page.click('.addform .ok');
   out.dupErr = await page.textContent('.addform .err');
-  await page.fill('.addform input', 'Mom'); await page.click('.addform .ok');
+  await page.click('[data-presets]'); await page.click('.cr[data-cr="🐢"]');
+  out.chipIcon = await page.textContent('.nmchip[data-name="Mom"] span');
+  await page.screenshot({ path: 'shots/add-form.png' });
+  await page.setViewportSize({ width: 390, height: 760 }); await page.screenshot({ path: 'shots/add-form-phone.png' }); await page.setViewportSize({ width: 1280, height: 720 });
+  await page.click('.nmchip[data-name="Mom"]');
   out.two = await startCard();
   await page.screenshot({ path: 'shots/start-players.png' });
 
