@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 const srv = spawn('npx', ['vite', '--port', '4317', '--strictPort'], { shell: true, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 3000));
 const base = 'http://localhost:4317/';
-const browser = await chromium.launch({ channel: 'msedge', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'msedge', args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,7 +22,7 @@ try {
   out.fresh = await startCard();
   await page.screenshot({ path: 'shots/start-empty.png' });
   out.freshForm = await page.evaluate(() => ({ input: !!document.querySelector('.addform input'), names: [...document.querySelectorAll('.nmchip')].map((b) => b.textContent) }));
-  await page.click('.nmchip[data-name="Jaden"]');
+  await page.click('.nmchip[data-name="Jaden"]'); await page.waitForSelector('.addform', { state: 'detached' });
   out.afterAdd = await startCard();
   out.migrated = await best();
   // Add a second player through the Add chip, duplicate name rejected.
@@ -34,7 +34,7 @@ try {
   out.chipIcon = await page.textContent('.nmchip[data-name="Mom"] span');
   await page.screenshot({ path: 'shots/add-form.png' });
   await page.setViewportSize({ width: 390, height: 760 }); await page.screenshot({ path: 'shots/add-form-phone.png' }); await page.setViewportSize({ width: 1280, height: 720 });
-  await page.click('.nmchip[data-name="Mom"]');
+  await page.click('.nmchip[data-name="Mom"]'); await page.waitForSelector('.addform', { state: 'detached' });
   out.two = await startCard();
   await page.screenshot({ path: 'shots/start-players.png' });
 
@@ -86,4 +86,4 @@ try {
 } catch (e) { out.error = e.message; }
 out.errors = errs;
 console.log(JSON.stringify(out, null, 1));
-await browser.close(); srv.kill(); process.exit(0);
+await browser.close(); spawn('taskkill', ['/PID', String(srv.pid), '/T', '/F'], { stdio: 'ignore' }).on('exit', () => process.exit(0)); 

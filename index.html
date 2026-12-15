@@ -70,6 +70,21 @@
   #simhud .say .on { color: #ffd36b; } #simhud .say .off { color: #4a3577; }
   @media (max-width: 480px) { #simhud .tip { flex-basis: 100%; } #simhud .row > :not(.tip) { flex: 1; text-align: center; } }
   canvas { touch-action: none; }
+  /* Motion polish. Reduced motion keeps every animation, just shorter and smaller (see the media block below). */
+  :root { --press: .93; --press-ms: 70ms; --morph-ms: 280ms; --spin-ms: 700ms; }
+  button, a.btn { -webkit-tap-highlight-color: transparent; transition: transform var(--press-ms) ease-out, filter var(--press-ms) ease-out, width var(--morph-ms) cubic-bezier(.2,.9,.3,1.2), padding var(--morph-ms) ease, border-radius var(--morph-ms) ease, color .12s; }
+  button.tap, a.btn.tap { transform: scale(var(--press)); filter: brightness(1.18); }
+  .addform { touch-action: pan-x; }
+  .addform.confirm p { margin: 4px 0 12px; color: #fff; font-weight: 600; }
+  .addform.confirm button { margin: 0; padding: 10px 20px; font-size: 16px; border-radius: 12px; }
+  .addform .keep { background: #5b1fb0; color: #fff; }
+  .addform .danger { background: #ff5f8a; color: #10051f; }
+  .loading { position: relative; width: 58px; height: 58px; padding: 0 !important; border-radius: 50% !important; color: transparent !important; overflow: hidden; white-space: nowrap; vertical-align: middle; pointer-events: none; }
+  .loading::after { content: ''; position: absolute; inset: 15px; border-radius: 50%; border: 4px solid rgba(255,255,255,.3); border-top-color: currentColor; color: #fff; animation: spin var(--spin-ms) linear infinite; }
+  #enter.loading::after { border-color: rgba(16,5,31,.25); border-top-color: #10051f; }
+  #enter.loading[disabled] { background: #29e6d6; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { :root { --press: .97; --press-ms: 50ms; --morph-ms: 140ms; --spin-ms: 1200ms; } }
 </style>
 </head>
 <body>
@@ -85,7 +100,7 @@
   <div id="players"></div>
   <p class="label"><span class="n">2</span>Which room?</p>
   <div id="rooms" role="radiogroup" aria-label="Room to clean"></div>
-  <button id="enter" disabled>Checking headset…</button>
+  <button id="enter" class="loading" aria-busy="true" disabled>Checking headset…</button>
   <a class="btn" href="?sim">Preview on this screen</a>
   <p id="msg"></p>
 </div></div>

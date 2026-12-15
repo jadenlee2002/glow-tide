@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Coverage, polyArea, floorVertex, floorFragment } from './coverage.js';
 import { Kelp } from './kelp.js';
 import { Sfx } from './audio.js';
+import { startLoading, stopLoading, spinOnNavigate, reduced } from './motion.js';
 import { currentRoom, currentPlayer, record, renderPicker, renderPlayers } from './missions.js';
 
 const q = new URLSearchParams(location.search);
@@ -220,6 +221,7 @@ function xrStep(frame, now, dt) {
 }
 
 // ---------- desktop preview (no headset) ----------
+let tapPulse = 0; // floor tap: the vacuum ring pops so every press shows at once
 let simDown = false, simPath = null, simIdx = 0;
 const simHead = new THREE.Vector3(0, 0, 0);
 function initSim() {
@@ -250,7 +252,7 @@ function initSim() {
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ndc = new THREE.Vector2();
   const move = (e) => { ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); ray.ray.intersectPlane(plane, simHead); };
   addEventListener('pointermove', move);
-  addEventListener('pointerdown', (e) => { sfx.start(); move(e); simDown = true; });
+  addEventListener('pointerdown', (e) => { sfx.start(); move(e); simDown = true; tapPulse = 1; });
   addEventListener('pointerup', () => { simDown = false; });
   addEventListener('keydown', (e) => { if (e.key === 'x' && state === 'play') endRun(); if (e.key === 'y') startRun(); });
   if (AUTO) { // lawnmower path that skips one patch, to show missed spots
@@ -271,6 +273,7 @@ function simStep(now) {
     return;
   }
   if (state === 'play' || state === 'done') applyHead(simDown ? simHead : simHead.clone().setY(1), now);
+  if (tapPulse > 0) { marker.visible = true; marker.scale.multiplyScalar(1 + (reduced() ? 0.18 : 0.45) * tapPulse); tapPulse = Math.max(0, tapPulse - (reduced() ? 0.12 : 0.07)); }
 }
 
 // ---------- start ----------
@@ -285,22 +288,23 @@ function refreshStart() {
 }
 refreshStart();
 async function enterXR() {
-  sfx.start();
+  sfx.start(); startLoading(enterBtn); msg.textContent = '';
   try {
     const session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['plane-detection'] });
     await renderer.xr.setSession(session);
     document.getElementById('overlay').classList.add('hidden');
     setState('find'); kelp.group.position.set(0, 0, 0); kelp.say(`${currentPlayer() ? currentPlayer().name + "'s " : ''}${currentRoom().name} mission! ${LINES.find}`);
-    session.addEventListener('end', () => { document.getElementById('overlay').classList.remove('hidden'); setState('idle'); });
-  } catch (err) { msg.textContent = 'Could not start: ' + err.message; }
+    session.addEventListener('end', () => { document.getElementById('overlay').classList.remove('hidden'); setState('idle'); stopLoading(enterBtn); });
+  } catch (err) { stopLoading(enterBtn); msg.textContent = 'Could not start: ' + err.message; }
 }
 if (SIM) initSim();
 else if (navigator.xr) {
   navigator.xr.isSessionSupported('immersive-ar').then((ok) => {
-    xrOk = ok; enterBtn.textContent = 'Open this page on the Quest';
+    xrOk = ok; enterBtn.textContent = 'Open this page on the Quest'; stopLoading(enterBtn);
     if (ok) { enterBtn.onclick = enterXR; refreshStart(); }
   });
-} else enterBtn.textContent = 'Open this page on the Quest';
+} else { enterBtn.textContent = 'Open this page on the Quest'; stopLoading(enterBtn); }
+document.querySelectorAll('a.btn').forEach(spinOnNavigate);
 
 let prevT = 0;
 renderer.setAnimationLoop((t, frame) => {

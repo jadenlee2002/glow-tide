@@ -10,6 +10,8 @@ export const MAX_PLAYERS = 6;
 // Tap-to-add names, so nobody needs the headset keyboard. "Other name…" still allows typing.
 export const PRESET_NAMES = ['Jaden', 'Mom', 'Dad', 'Grandma', 'Grandpa', 'Sister', 'Brother', 'Guest'];
 
+import { flickClose, makeFlickable, sheetIn } from './motion.js';
+
 const KEY = 'glowtide.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
@@ -93,8 +95,8 @@ export function renderPlayers(el, onChange) {
     const typing = el.dataset.typing === '1';
     const taken = new Set(ps.map((p) => p.name.toLowerCase()));
     const names = PRESET_NAMES.filter((n) => !taken.has(n.toLowerCase()));
-    const close = () => { delete el.dataset.adding; delete el.dataset.typing; renderPlayers(el, onChange); };
     const f = document.createElement('form'); f.className = 'addform';
+    const close = (after) => flickClose(f, () => { delete el.dataset.adding; delete el.dataset.typing; renderPlayers(el, onChange); after?.(); });
     f.innerHTML = `${ps.length ? '' : '<p class="hint">Add everyone who cleans. Each player gets their own stars.</p>'}
       <p class="step">Pick a sea buddy</p>
       <div class="pick" role="radiogroup" aria-label="Pick a sea buddy">${CREATURES.map((c) => `<button type="button" class="cr" role="radio" aria-checked="${c === icon}" data-cr="${c}">${c}</button>`).join('')}</div>
@@ -108,7 +110,7 @@ export function renderPlayers(el, onChange) {
     const tryAdd = (name) => {
       const r = addPlayer(name, icon);
       if (r.error) { f.querySelector('.err').textContent = r.error; return; }
-      close(); onChange?.();
+      close(onChange);
     };
     f.querySelectorAll('.cr').forEach((c) => { c.onclick = () => {
       icon = c.dataset.cr;
@@ -118,17 +120,27 @@ export function renderPlayers(el, onChange) {
     f.querySelectorAll('.nmchip').forEach((b) => { b.onclick = () => tryAdd(b.dataset.name); });
     f.querySelector('[data-type]')?.addEventListener('click', () => { el.dataset.typing = '1'; renderPlayers(el, onChange); el.querySelector('input')?.focus(); });
     f.querySelector('[data-presets]')?.addEventListener('click', () => { delete el.dataset.typing; renderPlayers(el, onChange); });
-    f.querySelector('.cancel')?.addEventListener('click', close);
+    f.querySelector('.cancel')?.addEventListener('click', () => close());
     f.onsubmit = (e) => { e.preventDefault(); if (typing) tryAdd(f.nm.value); };
     el.appendChild(f);
+    if (ps.length) makeFlickable(f, () => { delete el.dataset.adding; delete el.dataset.typing; renderPlayers(el, onChange); });
+    if (!el.dataset.shown) sheetIn(f); // only animate in when the sheet first opens, not on re-renders inside it
+    el.dataset.shown = '1';
+  } else if (el.dataset.removing === cur?.id) {
+    // In-app confirm sheet (the browser's confirm box can't animate or be flicked away).
+    const f = document.createElement('div'); f.className = 'addform confirm'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', `Remove ${cur.name}`);
+    f.innerHTML = `<p>Remove ${esc(cur.name)} and their stars?</p><div class="formfoot"><button type="button" class="danger" data-confirm-remove>Remove</button><button type="button" class="alt keep" data-keep>Keep</button></div>`;
+    const close = (after) => flickClose(f, () => { delete el.dataset.removing; delete el.dataset.shown; renderPlayers(el, onChange); after?.(); });
+    f.querySelector('[data-keep]').onclick = () => close();
+    f.querySelector('[data-confirm-remove]').onclick = () => { removePlayer(cur.id); close(onChange); };
+    el.appendChild(f); makeFlickable(f, () => { delete el.dataset.removing; delete el.dataset.shown; renderPlayers(el, onChange); });
+    sheetIn(f);
   } else if (cur) {
+    delete el.dataset.shown; delete el.dataset.removing;
     const rm = document.createElement('button');
     rm.type = 'button'; rm.className = 'linkbtn'; rm.dataset.remove = cur.id;
     rm.textContent = `Remove ${cur.name}`;
-    rm.onclick = () => {
-      if (!confirm(`Remove ${cur.name} and their stars?`)) return;
-      removePlayer(cur.id); renderPlayers(el, onChange); onChange?.();
-    };
+    rm.onclick = () => { el.dataset.removing = cur.id; renderPlayers(el, onChange); };
     el.appendChild(rm);
   }
 }
